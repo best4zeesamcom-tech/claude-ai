@@ -3,28 +3,51 @@ import "./App.css";
 import {
   FaPlus,FaSearch,FaRegCommentDots,FaRegFolder,FaRegStar,FaCode,FaSlidersH,FaMicrophone,FaPen,FaGraduationCap,FaMugHot,FaRegLightbulb,
 } from "react-icons/fa";
-
 export default function App() {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
   const chatRef = useRef(null);
+  /* ================= MENU DATA ================= */
+  const menuItems = [
+    { icon: <FaPlus />, text: "New chat" },
+    { icon: <FaSearch />, text: "Search" },
+    { icon: <FaRegCommentDots />, text: "Chats" },
+    { icon: <FaRegFolder />, text: "Projects" },
+    { icon: <FaRegStar />, text: "Artifacts" },
+    { icon: <FaCode />, text: "Code" },
+    { icon: <FaSlidersH />, text: "Customize" },
+  ];
+  const quickActions = [
+    { icon: <FaCode />, text: "Code" },
+    { icon: <FaPen />, text: "Write" },
+    { icon: <FaGraduationCap />, text: "Learn" },
+    { icon: <FaMugHot />, text: "Life stuff" },
+    { icon: <FaRegLightbulb />, text: "Claude’s choice" },
+  ];
+  /* ================= AUTO SCROLL ================= */
   useEffect(() => {
-    if (chatRef.current) {
-      chatRef.current.scrollTop = chatRef.current.scrollHeight;
-    }
+    chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [messages]);
+  /* ================= HELPERS ================= */
+  function updateLastAIMessage(text) {
+    setMessages((prev) => {
+      const updated = [...prev];
+      updated[updated.length - 1] = {
+        text,
+        sender: "ai",
+      };
+      return updated;
+    });
+  }
+  /* ================= AI CHAT ================= */
   async function askAI() {
     if (!message.trim()) return;
-    const userMessage = {
-      text: message,
-      sender: "user",
-    };
+    const currentMessage = message;
     setMessages((prev) => [
       ...prev,
-      userMessage,
+      { text: currentMessage, sender: "user" },
       { text: "Thinking...", sender: "ai" },
     ]);
-    const currentMessage = message;
     setMessage("");
     try {
       const response = await fetch("http://localhost:3000/chat", {
@@ -37,26 +60,13 @@ export default function App() {
         }),
       });
       const data = await response.json();
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = {
-          text: data.reply || "No response",
-          sender: "ai",
-        };
-        return updated;
-      });
+      updateLastAIMessage(data.reply || "No response");
     } catch (err) {
       console.log(err);
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = {
-          text: "Error connecting to AI",
-          sender: "ai",
-        };
-        return updated;
-      });
+   updateLastAIMessage("Error connecting to AI");
     }
   }
+  /* ================= ENTER KEY ================= */
   function handleKeyDown(e) {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -70,32 +80,17 @@ export default function App() {
         <div>
           <div className="logo">Claude</div>
           <div className="menu">
-            <button className="menu-btn">
-              <FaPlus /> New chat
-            </button>
-            <button className="menu-btn">
-              <FaSearch /> Search
-            </button>
-            <button className="menu-btn">
-              <FaRegCommentDots /> Chats
-            </button>
-            <button className="menu-btn">
-              <FaRegFolder /> Projects
-            </button>
-            <button className="menu-btn">
-              <FaRegStar /> Artifacts
-            </button>
-            <button className="menu-btn">
-              <FaCode /> Code
-            </button>
-            <button className="menu-btn">
-              <FaSlidersH /> Customize
-            </button>
+            {menuItems.map((item, index) => (
+              <button key={index} className="menu-btn">
+                {item.icon}
+                {item.text}
+              </button>
+            ))}
           </div>
         </div>
         <div className="bottom-user">
           <div className="avatar">S</div>
-    <div>
+          <div>
             <div className="user-name">sami</div>
             <div className="user-plan">Free plan</div>
           </div>
@@ -115,26 +110,28 @@ export default function App() {
         </div>
         {/* CHAT AREA */}
         <div ref={chatRef} className="chat-area">
-          {messages.map((msg, index) => (
-            <div
-              key={index}
-              className={
-                msg.sender === "user"
-                  ? "message-row user-row"
-                  : "message-row ai-row"
-              }
-            >
+          {messages.map((msg, index) => {
+            const isUser = msg.sender === "user";
+
+            return (
               <div
-                className={
-                  msg.sender === "user"
-                    ? "bubble user-bubble"
-                    : "bubble ai-bubble"
-                }
+                key={index}
+                className={`message-row ${
+                  isUser ? "user-row" : "ai-row"
+                }`}
               >
-                {msg.text}
+                <div
+                  className={`bubble ${
+                    isUser
+                      ? "user-bubble"
+                      : "ai-bubble"
+                  }`}
+                >
+                  {msg.text}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
         {/* CHAT BOX */}
         <div className="chat-box">
@@ -152,7 +149,9 @@ export default function App() {
                 <FaPlus />
               </div>
               <div className="model">vidIQ</div>
-              <div className="model">Sonnet 4.6 ▼</div>
+              <div className="model">
+                Sonnet 4.6 ▼
+              </div>
             </div>
             <div className="voice">
               <FaMicrophone />
@@ -161,21 +160,12 @@ export default function App() {
         </div>
         {/* QUICK ACTIONS */}
         <div className="quick-actions">
-          <button className="quick-btn">
-            <FaCode /> Code
-          </button>
-          <button className="quick-btn">
-            <FaPen /> Write
-          </button>
-          <button className="quick-btn">
-            <FaGraduationCap /> Learn
-          </button>
-          <button className="quick-btn">
-            <FaMugHot /> Life stuff
-          </button>
-<button className="quick-btn">
-            <FaRegLightbulb /> Claude’s choice
-          </button>
+          {quickActions.map((item, index) => (
+            <button key={index} className="quick-btn">
+              {item.icon}
+              {item.text}
+            </button>
+          ))}
         </div>
       </div>
     </div>
